@@ -2,6 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const setup = $("setup"), theatre = $("theatre"), form = $("video-form");
   const urlInput = $("youtube-url"), error = $("error"), clock = $("clock");
+  const playerError = $("player-error");
   let player = null, apiReady = false, pendingVideo = null, format = "24";
 
   function videoId(value) {
@@ -16,6 +17,10 @@
     } catch (_) {}
     return null;
   }
+  function showPlayerError(message) {
+    playerError.textContent = message;
+    playerError.classList.remove("hidden");
+  }
   function start(raw) {
     const id = videoId(raw);
     if (!id || !/^[\w-]{11}$/.test(id)) {
@@ -23,6 +28,7 @@
       return;
     }
     error.textContent = "";
+    playerError.classList.add("hidden");
     localStorage.setItem("natureclock-video", raw);
     pendingVideo = id;
     setup.classList.add("hidden");
@@ -35,20 +41,33 @@
     if (document.getElementById("youtube-iframe-api")) return;
     const script = document.createElement("script");
     script.id = "youtube-iframe-api"; script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => showPlayerError("YouTube's player could not be loaded. Check your internet connection, then try again.");
     document.head.appendChild(script);
   }
   window.onYouTubeIframeAPIReady = () => { apiReady = true; if (pendingVideo) createPlayer(pendingVideo); };
   function createPlayer(id) {
     pendingVideo = null;
     if (player && player.destroy) player.destroy();
-    $("player").innerHTML = "";
+    const oldPlayer = $("player");
+    const freshPlayer = document.createElement("div");
+    freshPlayer.id = "player";
+    oldPlayer.replaceWith(freshPlayer);
     player = new YT.Player("player", {
       videoId: id,
       host: "https://www.youtube-nocookie.com",
       playerVars: {autoplay:1,controls:0,rel:0,modestbranding:1,iv_load_policy:3,playsinline:1,disablekb:1,fs:0},
       events: {
-        onReady: (event) => { event.target.playVideo(); },
-        onError: () => { error.textContent = "This video cannot be embedded. Try a different YouTube link."; }
+        onReady: (event) => { playerError.classList.add("hidden"); event.target.playVideo(); },
+        onError: (event) => {
+          const messages = {
+            2: "The video link or video ID is invalid.",
+            5: "This video cannot be played in the HTML5 player.",
+            100: "This video was removed or is private.",
+            101: "The owner of this video does not allow it to be embedded.",
+            150: "The owner of this video does not allow it to be embedded."
+          };
+          showPlayerError(messages[event.data] || "YouTube could not play this video. It may be unavailable or restricted.");
+        }
       }
     });
   }
@@ -76,10 +95,7 @@
     theatre.classList.add("hidden"); setup.classList.remove("hidden");
     if (document.fullscreenElement) document.exitFullscreen?.();
   });
-  $("change-video").addEventListener("click", () => {
-    if (player && player.pauseVideo) player.pauseVideo();
-    $("exit").click();
-  });
+  $("change-video").addEventListener("click", () => $("exit").click());
   document.addEventListener("keydown", e => {
     if (e.key === "Escape") $("settings").classList.add("hidden");
     if (e.key.toLowerCase() === "f" && !theatre.classList.contains("hidden")) $("fullscreen-toggle").click();

@@ -3,7 +3,6 @@
   const setup = $("setup"), theatre = $("theatre"), form = $("video-form");
   const urlInput = $("youtube-url"), error = $("error"), clock = $("clock");
   let player = null, apiReady = false, pendingVideo = null, format = "24";
-  const SAMPLE_ID = "ScMzIvxBSi4"; // public nature/ambience-style sample placeholder
 
   function videoId(value) {
     try {
@@ -60,7 +59,6 @@
     $("date").textContent = new Intl.DateTimeFormat(undefined,{weekday:"long",month:"long",day:"numeric"}).format(now).toUpperCase();
   }
   form.addEventListener("submit", e => { e.preventDefault(); start(urlInput.value); });
-  $("sample").addEventListener("click", () => { urlInput.value = "https://www.youtube.com/watch?v=" + SAMPLE_ID; start(urlInput.value); });
   $("settings-toggle").addEventListener("click", () => $("settings").classList.toggle("hidden"));
   $("close-settings").addEventListener("click", () => $("settings").classList.add("hidden"));
   $("position").addEventListener("change", e => { clock.className = "clock " + e.target.value; });

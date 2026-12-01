@@ -29,6 +29,19 @@ function check(name, callback) {
   process.stdout.write("PASS  " + name + "\n");
 }
 
+check("every visible administrator navigation page has a live renderer and no preview fallback", () => {
+  const metaMatch = app.match(/const pageMeta = \\{([\\s\\S]*?)\\n\\};/);
+  const rendererMatch = app.match(/const renderers=\\{([\\s\\S]*?)\\n\\s*\\};/);
+  assert.ok(metaMatch, "page metadata is missing");
+  assert.ok(rendererMatch, "page renderer map is missing");
+  const pageKeys = [...metaMatch[1].matchAll(/^\\s*([a-z]+):\\{/gm)].map((match) => match[1]);
+  const rendererKeys = new Set([...rendererMatch[1].matchAll(/(?:^|,)\\s*([a-z]+):render[A-Za-z]+/gm)].map((match) => match[1]));
+  assert.ok(pageKeys.length >= 15, "expected the full administrator navigation");
+  for (const key of pageKeys) assert.ok(rendererKeys.has(key), "missing live renderer for " + key);
+  assert.doesNotMatch(app, /renderPlaceholder|INTERFACE PREVIEW|LOCAL PREVIEW|Save preview|database connection comes in a later phase/i);
+  assert.match(app, /renderers\\[page\\]\\s*\\|\\|\\s*renderDashboard/);
+});
+
 // Parse only; these files expect a browser and are not executed in Node.
 for (const file of ["js/auth.js", "js/app.js", "js/supabase-config.js"]) {
   check(file + " parses", () => {

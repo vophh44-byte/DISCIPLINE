@@ -8,7 +8,7 @@ form{text-align:left}form label,.settings label{display:block;color:#d5dfd9;font
 .url-row{display:flex;gap:9px}input[type=url]{min-width:0;flex:1;background:#ffffff10;border:1px solid #ffffff28;border-radius:12px;padding:16px;color:white;font:inherit;outline:none}input[type=url]:focus{border-color:#a7c9b5}
 button{font:inherit;cursor:pointer}.url-row button,.change-video{border:0;border-radius:12px;background:#d7eadf;color:#102219;padding:0 23px;font-weight:700}.url-row button:hover,.change-video:hover{background:#fff}
 .error{color:#ffaaa0;min-height:18px;font-size:12px}.sample{margin-top:12px;border:1px solid #ffffff35;background:transparent;color:#e7eee9;border-radius:999px;padding:10px 18px}.sample:hover{background:#ffffff12}.fineprint{color:#83938a;font-size:11px;margin-top:38px}
-.theatre,.player-wrap{position:fixed;inset:0;width:100%;height:100%;background:#000}.player-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.theatre,.player-wrap{position:fixed;inset:0;width:100%;height:100%;background:#000}#player{position:absolute;inset:0;width:100%;height:100%}.player-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .clock{position:absolute;z-index:4;color:#fff;text-align:center;pointer-events:none;text-shadow:0 2px 22px #000b,0 1px 5px #000;white-space:nowrap;transition:font-size .15s ease; padding:10px 18px}
 .time{font-size:var(--clock-size,64px);font-weight:300;letter-spacing:.045em;line-height:1.1;font-variant-numeric:tabular-nums}
 .date{font-size:clamp(10px,1.2vw,15px);font-weight:600;letter-spacing:.22em;margin-top:12px}

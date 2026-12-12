@@ -1,7 +1,38 @@
 (function(root){
-  function clamp(score){return Math.max(0,Math.min(100,Number(score)||0));}
-  function calculate(entries){return clamp(100+(entries||[]).reduce((sum,e)=>sum+(e.kind==="reward"?1:-1)*Number(e.marks||0),0));}
-  function weekStart(date){const d=new Date(date);d.setHours(12,0,0,0);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return d.toISOString().slice(0,10);}
-  function weekEnd(start){const d=new Date(start+"T12:00:00");d.setDate(d.getDate()+6);return d.toISOString().slice(0,10);}
+  function clamp(score){
+    const value=Number(score);
+    if(!Number.isFinite(value)) return 0;
+    return Math.max(0,Math.min(100,value));
+  }
+  function calculate(entries){
+    const delta=(entries||[]).reduce((sum,entry)=>{
+      if(!entry || (entry.kind!=="reward" && entry.kind!=="deduction")) return sum;
+      const marks=Number(entry.marks);
+      if(!Number.isFinite(marks) || marks<=0) return sum;
+      return sum+(entry.kind==="reward"?marks:-marks);
+    },0);
+    return clamp(100+delta);
+  }
+  function parseLocalDate(value){
+    if(value instanceof Date) return new Date(value.getFullYear(),value.getMonth(),value.getDate(),12);
+    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value));
+    if(match) return new Date(Number(match[1]),Number(match[2])-1,Number(match[3]),12);
+    const date=new Date(value);
+    if(Number.isNaN(date.getTime())) throw new TypeError("A valid date is required");
+    return new Date(date.getFullYear(),date.getMonth(),date.getDate(),12);
+  }
+  function formatLocalDate(date){
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  }
+  function weekStart(date){
+    const d=parseLocalDate(date);
+    d.setDate(d.getDate()-((d.getDay()+6)%7));
+    return formatLocalDate(d);
+  }
+  function weekEnd(start){
+    const d=parseLocalDate(start);
+    d.setDate(d.getDate()+6);
+    return formatLocalDate(d);
+  }
   root.CDScoring={clamp,calculate,weekStart,weekEnd};
 })(typeof globalThis!=="undefined"?globalThis:window);

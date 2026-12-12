@@ -15,7 +15,7 @@
   }
   function parseLocalDate(value){
     if(value instanceof Date){ if(Number.isNaN(value.getTime())) throw new TypeError("A valid date is required"); return new Date(value.getFullYear(),value.getMonth(),value.getDate(),12); }
-    const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(value));
+    const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
     if(match){ const parts=match.slice(1).map(Number); const date=new Date(parts[0],parts[1]-1,parts[2],12); if(date.getFullYear()!==parts[0]||date.getMonth()!==parts[1]-1||date.getDate()!==parts[2]) throw new TypeError("A valid date is required"); return date; }
     const date=new Date(value);
     if(Number.isNaN(date.getTime())) throw new TypeError("A valid date is required");

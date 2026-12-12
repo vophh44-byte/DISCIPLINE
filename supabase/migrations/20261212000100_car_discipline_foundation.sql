@@ -49,7 +49,7 @@ begin
     insert into public.cd_weekly_scores(week_id,student_id,score,updated_at) values(target_week,target_student,100,now())
     on conflict(week_id,student_id) do update set score=100,updated_at=now();
   end if;
-  return coalesce(new,old);
+  return new;
 end $$;
 drop trigger if exists cd_recalculate_score_after_entry on public.cd_conduct_entries;
 create trigger cd_recalculate_score_after_entry after insert or update or delete on public.cd_conduct_entries for each row execute function cd_private.recalculate_score();

@@ -9,6 +9,7 @@ A responsive institute-transport discipline application for Admin, Driver and Pa
 - Nine deduction categories and positive conduct rewards.
 - Conduct explanations and weekly score recalculation from the full event ledger.
 - Parent preview scoped to a family with multiple linked children.
+- Driver preview restricted to the assigned North Route and weekly conduct/result tasks; fee navigation is hidden for drivers.
 - Transport fee ledger with charges and payment records.
 - Portal account preview for parents and drivers.
 - Responsive dashboard and mobile navigation.

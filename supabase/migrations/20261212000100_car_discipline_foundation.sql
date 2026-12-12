@@ -25,35 +25,51 @@ grant usage on schema cd_private to authenticated;
 create or replace function cd_private.current_role() returns public.cd_role language sql stable security definer set search_path='' as $$ select p.role from public.cd_profiles p where p.user_id=(select auth.uid()) and p.is_active $$;
 create or replace function cd_private.is_admin() returns boolean language sql stable security definer set search_path='' as $$ select coalesce(cd_private.current_role()='admin'::public.cd_role,false) $$;
 create or replace function cd_private.is_linked_parent(target_student uuid) returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.cd_parent_student_links l join public.cd_profiles p on p.user_id=l.parent_user_id where l.parent_user_id=(select auth.uid()) and l.student_id=target_student and p.role='parent' and p.is_active) $$;
-create or replace function cd_private.is_assigned_driver(target_route uuid) returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.cd_routes r join public.cd_profiles p on p.user_id=r.driver_user_id where r.id=target_route and r.driver_user_id=(select auth.uid()) and r.is_active and p.role='driver' and p.is_active) $$;
+create or replace function cd_private.is_assigned_driver(target_route uuid) returns boolean language sql stable security definer set search_path='' as $ select exists(select 1 from public.cd_routes r join public.cd_profiles p on p.user_id=r.driver_user_id where r.id=target_route and r.driver_user_id=(select auth.uid()) and r.is_active and p.role='driver' and p.is_active) $;
+create or replace function cd_private.is_published_week(target_week uuid) returns boolean language sql stable security definer set search_path='' as $ select exists(select 1 from public.cd_weeks w where w.id=target_week and w.is_published) $;
 revoke all on function cd_private.current_role() from public,anon;
 revoke all on function cd_private.is_admin() from public,anon;
 revoke all on function cd_private.is_linked_parent(uuid) from public,anon;
 revoke all on function cd_private.is_assigned_driver(uuid) from public,anon;
+revoke all on function cd_private.is_published_week(uuid) from public,anon;
 grant execute on function cd_private.current_role() to authenticated;
 grant execute on function cd_private.is_admin() to authenticated;
 grant execute on function cd_private.is_linked_parent(uuid) to authenticated;
 grant execute on function cd_private.is_assigned_driver(uuid) to authenticated;
+grant execute on function cd_private.is_published_week(uuid) to authenticated;
 
-create or replace function cd_private.recalculate_score() returns trigger language plpgsql security definer set search_path='' as $$
-declare target_week uuid; target_student uuid;
+create or replace function cd_private.refresh_score(target_week uuid,target_student uuid) returns void language plpgsql security definer set search_path='' as $$
 begin
-  if tg_op='DELETE' then target_week:=old.week_id; target_student:=old.student_id;
-  else target_week:=new.week_id; target_student:=new.student_id; end if;
+  if not exists(select 1 from public.cd_students s where s.id=target_student) then return; end if;
   insert into public.cd_weekly_scores(week_id,student_id,score,updated_at)
   select target_week,target_student,greatest(0,least(100,100+coalesce(sum(case when e.kind='reward' then e.marks else -e.marks end),0))),now()
-  from public.cd_conduct_entries e where e.week_id=target_week and e.student_id=target_student
-  group by e.week_id,e.student_id
+  from public.cd_conduct_entries e
+  where e.week_id=target_week and e.student_id=target_student
   on conflict(week_id,student_id) do update set score=excluded.score,updated_at=now();
   if not found then
-    insert into public.cd_weekly_scores(week_id,student_id,score,updated_at) values(target_week,target_student,100,now())
+    insert into public.cd_weekly_scores(week_id,student_id,score,updated_at)
+    values(target_week,target_student,100,now())
     on conflict(week_id,student_id) do update set score=100,updated_at=now();
   end if;
-  return new;
 end $$;
+create or replace function cd_private.recalculate_score() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+  if tg_op='DELETE' then
+    perform cd_private.refresh_score(old.week_id,old.student_id);
+    return old;
+  elsif tg_op='UPDATE' then
+    perform cd_private.refresh_score(old.week_id,old.student_id);
+    perform cd_private.refresh_score(new.week_id,new.student_id);
+    return new;
+  else
+    perform cd_private.refresh_score(new.week_id,new.student_id);
+    return new;
+  end if;
+end $$;
+revoke all on function cd_private.refresh_score(uuid,uuid) from public,anon,authenticated;
+revoke all on function cd_private.recalculate_score() from public,anon,authenticated;
 drop trigger if exists cd_recalculate_score_after_entry on public.cd_conduct_entries;
 create trigger cd_recalculate_score_after_entry after insert or update or delete on public.cd_conduct_entries for each row execute function cd_private.recalculate_score();
-
 alter table public.cd_profiles enable row level security;
 alter table public.cd_routes enable row level security;
 alter table public.cd_students enable row level security;
@@ -78,12 +94,14 @@ create policy cd_students_driver_read on public.cd_students for select to authen
 create policy cd_parent_links_admin_all on public.cd_parent_student_links for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_parent_links_parent_read on public.cd_parent_student_links for select to authenticated using(parent_user_id=auth.uid() and cd_private.current_role()='parent');
 create policy cd_weeks_admin_all on public.cd_weeks for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
-create policy cd_weeks_parent_read on public.cd_weeks for select to authenticated using(is_published and exists(select 1 from public.cd_weekly_scores s where s.week_id=id and cd_private.is_linked_parent(s.student_id)));
+create policy cd_weeks_parent_read on public.cd_weeks for select to authenticated using(is_published and exists(select 1 from public.cd_parent_student_links l where l.parent_user_id=auth.uid()));
 create policy cd_entries_admin_all on public.cd_conduct_entries for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_entries_driver_insert on public.cd_conduct_entries for insert to authenticated with check(cd_private.current_role()='driver' and exists(select 1 from public.cd_students s where s.id=student_id and cd_private.is_assigned_driver(s.route_id)));
-create policy cd_entries_parent_read on public.cd_conduct_entries for select to authenticated using(exists(select 1 from public.cd_weeks w where w.id=week_id and w.is_published) and cd_private.is_linked_parent(student_id));
+create policy cd_entries_parent_read on public.cd_conduct_entries for select to authenticated using(cd_private.is_published_week(week_id) and cd_private.is_linked_parent(student_id));
+create policy cd_entries_driver_read on public.cd_conduct_entries for select to authenticated using(exists(select 1 from public.cd_students s where s.id=student_id and cd_private.is_assigned_driver(s.route_id)));
 create policy cd_scores_admin_all on public.cd_weekly_scores for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
-create policy cd_scores_parent_read on public.cd_weekly_scores for select to authenticated using(exists(select 1 from public.cd_weeks w where w.id=week_id and w.is_published) and cd_private.is_linked_parent(student_id));
+create policy cd_scores_parent_read on public.cd_weekly_scores for select to authenticated using(cd_private.is_published_week(week_id) and cd_private.is_linked_parent(student_id));
+create policy cd_scores_driver_read on public.cd_weekly_scores for select to authenticated using(exists(select 1 from public.cd_students s where s.id=student_id and cd_private.is_assigned_driver(s.route_id)));
 create policy cd_fees_admin_all on public.cd_fee_ledger for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_fees_parent_read on public.cd_fee_ledger for select to authenticated using(cd_private.is_linked_parent(student_id));
 create policy cd_notifications_parent_read on public.cd_notifications for select to authenticated using(parent_user_id=auth.uid());

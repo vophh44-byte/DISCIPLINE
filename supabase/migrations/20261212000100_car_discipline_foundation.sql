@@ -94,6 +94,11 @@ create policy cd_students_driver_read on public.cd_students for select to authen
 create policy cd_parent_links_admin_all on public.cd_parent_student_links for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_parent_links_parent_read on public.cd_parent_student_links for select to authenticated using(parent_user_id=auth.uid() and cd_private.current_role()='parent');
 create policy cd_weeks_admin_all on public.cd_weeks for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
+create policy cd_weeks_driver_publish on public.cd_weeks for update to authenticated
+using(cd_private.current_role()='driver'::public.cd_role and not is_published)
+with check(cd_private.current_role()='driver'::public.cd_role and is_published and published_by=auth.uid());
+revoke update on public.cd_weeks from authenticated;
+grant update(is_published,published_at,published_by) on public.cd_weeks to authenticated;
 create policy cd_weeks_parent_read on public.cd_weeks for select to authenticated using(is_published and exists(select 1 from public.cd_parent_student_links l where l.parent_user_id=auth.uid()));
 create policy cd_entries_admin_all on public.cd_conduct_entries for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_entries_driver_insert on public.cd_conduct_entries for insert to authenticated with check(cd_private.current_role()='driver' and exists(select 1 from public.cd_students s where s.id=student_id and cd_private.is_assigned_driver(s.route_id)));

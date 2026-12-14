@@ -49,7 +49,7 @@ revoke all on function cd_private.seed_scores_for_student() from public,anon,aut
 drop trigger if exists cd_seed_scores_after_week on public.cd_weeks;
 create trigger cd_seed_scores_after_week after insert on public.cd_weeks for each row execute function cd_private.seed_scores_for_week();
 drop trigger if exists cd_seed_scores_after_student on public.cd_students;
-create trigger cd_seed_scores_after_student after insert on public.cd_students for each row execute function cd_private.seed_scores_for_student();
+create trigger cd_seed_scores_after_student after insert or update of is_active on public.cd_students for each row execute function cd_private.seed_scores_for_student();
 
 -- Queue one weekly publication notice per linked parent, even when they have several children.
 create or replace function cd_private.enqueue_weekly_notifications() returns trigger language plpgsql security definer set search_path='' as $$

@@ -8,7 +8,7 @@ create table if not exists public.cd_profiles(user_id uuid primary key reference
 create table if not exists public.cd_routes(id uuid primary key default gen_random_uuid(),route_name text not null,driver_user_id uuid references public.cd_profiles(user_id) on delete set null,is_active boolean not null default true,created_at timestamptz not null default now());
 create table if not exists public.cd_students(id uuid primary key default gen_random_uuid(),admission_code text unique,full_name text not null,class_name text,route_id uuid references public.cd_routes(id) on delete set null,assigned_seat text,is_active boolean not null default true,created_at timestamptz not null default now(),updated_at timestamptz not null default now());
 create table if not exists public.cd_parent_student_links(parent_user_id uuid not null references public.cd_profiles(user_id) on delete cascade,student_id uuid not null references public.cd_students(id) on delete cascade,relationship text,primary key(parent_user_id,student_id));
-create table if not exists public.cd_weeks(id uuid primary key default gen_random_uuid(),starts_on date not null unique,ends_on date not null,is_published boolean not null default false,published_at timestamptz,published_by uuid references public.cd_profiles(user_id),check(ends_on=starts_on+6));
+create table if not exists public.cd_weeks(id uuid primary key default gen_random_uuid(),starts_on date not null unique,ends_on date not null,is_published boolean not null default false,published_at timestamptz,published_by uuid references public.cd_profiles(user_id),check(ends_on=starts_on+6),check(extract(isodow from starts_on)=1));
 create table if not exists public.cd_conduct_entries(id uuid primary key default gen_random_uuid(),student_id uuid not null references public.cd_students(id) on delete cascade,week_id uuid not null references public.cd_weeks(id) on delete cascade,kind public.cd_entry_kind not null,category text not null,marks integer not null check(marks between 1 and 20),explanation text not null check(char_length(explanation) between 3 and 500),journey text not null check(journey in ('morning','evening')),recorded_by uuid not null references public.cd_profiles(user_id),created_at timestamptz not null default now());
 create table if not exists public.cd_weekly_scores(week_id uuid not null references public.cd_weeks(id) on delete cascade,student_id uuid not null references public.cd_students(id) on delete cascade,score integer not null default 100 check(score between 0 and 100),feedback text,updated_at timestamptz not null default now(),primary key(week_id,student_id));
 create table if not exists public.cd_fee_ledger(id uuid primary key default gen_random_uuid(),student_id uuid not null references public.cd_students(id) on delete cascade,entry_type text not null check(entry_type in ('charge','payment','adjustment')),amount_paise bigint not null check(amount_paise>0),description text not null,reference text,recorded_by uuid not null references public.cd_profiles(user_id),created_at timestamptz not null default now());
@@ -27,6 +27,48 @@ create or replace function cd_private.is_admin() returns boolean language sql st
 create or replace function cd_private.is_linked_parent(target_student uuid) returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.cd_parent_student_links l join public.cd_profiles p on p.user_id=l.parent_user_id where l.parent_user_id=(select auth.uid()) and l.student_id=target_student and p.role='parent' and p.is_active) $$;
 create or replace function cd_private.is_assigned_driver(target_route uuid) returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from public.cd_routes r join public.cd_profiles p on p.user_id=r.driver_user_id where r.id=target_route and r.driver_user_id=(select auth.uid()) and r.is_active and p.role='driver' and p.is_active) $$;
 create or replace function cd_private.is_published_week(target_week uuid) returns boolean language sql stable security definer set search_path='' as $$ select (select auth.uid()) is not null and exists(select 1 from public.cd_weeks w where w.id=target_week and w.is_published) $$;
+-- Create a 100-mark starting score for every active student in every new week.
+create or replace function cd_private.seed_scores_for_week() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+  insert into public.cd_weekly_scores(week_id,student_id,score)
+  select new.id,s.id,100 from public.cd_students s where s.is_active
+  on conflict(week_id,student_id) do nothing;
+  return new;
+end $$;
+create or replace function cd_private.seed_scores_for_student() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+  if new.is_active then
+    insert into public.cd_weekly_scores(week_id,student_id,score)
+    select w.id,new.id,100 from public.cd_weeks w
+    on conflict(week_id,student_id) do nothing;
+  end if;
+  return new;
+end $$;
+revoke all on function cd_private.seed_scores_for_week() from public,anon,authenticated;
+revoke all on function cd_private.seed_scores_for_student() from public,anon,authenticated;
+drop trigger if exists cd_seed_scores_after_week on public.cd_weeks;
+create trigger cd_seed_scores_after_week after insert on public.cd_weeks for each row execute function cd_private.seed_scores_for_week();
+drop trigger if exists cd_seed_scores_after_student on public.cd_students;
+create trigger cd_seed_scores_after_student after insert on public.cd_students for each row execute function cd_private.seed_scores_for_student();
+
+-- Queue one weekly publication notice per linked parent, even when they have several children.
+create or replace function cd_private.enqueue_weekly_notifications() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+  if new.is_published and not old.is_published then
+    insert into public.cd_notifications(parent_user_id,week_id,status)
+    select distinct l.parent_user_id,new.id,'queued'
+    from public.cd_parent_student_links l
+    join public.cd_profiles p on p.user_id=l.parent_user_id
+    join public.cd_students s on s.id=l.student_id
+    where p.role='parent' and p.is_active and s.is_active
+    on conflict(parent_user_id,week_id) do nothing;
+  end if;
+  return new;
+end $$;
+revoke all on function cd_private.enqueue_weekly_notifications() from public,anon,authenticated;
+drop trigger if exists cd_queue_parent_notice_after_publish on public.cd_weeks;
+create trigger cd_queue_parent_notice_after_publish after update of is_published on public.cd_weeks for each row execute function cd_private.enqueue_weekly_notifications();
+
 revoke all on function cd_private.current_role() from public,anon;
 revoke all on function cd_private.is_admin() from public,anon;
 revoke all on function cd_private.is_linked_parent(uuid) from public,anon;

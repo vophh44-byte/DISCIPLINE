@@ -137,8 +137,26 @@ create policy cd_parent_links_admin_all on public.cd_parent_student_links for al
 create policy cd_parent_links_parent_read on public.cd_parent_student_links for select to authenticated using(parent_user_id=auth.uid() and cd_private.current_role()='parent');
 create policy cd_weeks_admin_all on public.cd_weeks for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_weeks_driver_publish on public.cd_weeks for update to authenticated
-using(cd_private.current_role()='driver'::public.cd_role and not is_published)
-with check(cd_private.current_role()='driver'::public.cd_role and is_published and published_by=auth.uid());
+using(
+  cd_private.current_role()='driver'::public.cd_role
+  and not is_published
+  and exists(
+    select 1 from public.cd_weekly_scores ws
+    join public.cd_students s on s.id=ws.student_id
+    where ws.week_id=id and cd_private.is_assigned_driver(s.route_id)
+  )
+)
+with check(
+  cd_private.current_role()='driver'::public.cd_role
+  and is_published
+  and published_by=auth.uid()
+  and published_at is not null
+  and exists(
+    select 1 from public.cd_weekly_scores ws
+    join public.cd_students s on s.id=ws.student_id
+    where ws.week_id=id and cd_private.is_assigned_driver(s.route_id)
+  )
+);
 revoke update on public.cd_weeks from authenticated;
 grant update(is_published,published_at,published_by) on public.cd_weeks to authenticated;
 create policy cd_weeks_parent_read on public.cd_weeks for select to authenticated using(is_published and exists(select 1 from public.cd_parent_student_links l where l.parent_user_id=auth.uid()));

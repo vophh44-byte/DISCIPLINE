@@ -9,7 +9,9 @@ A responsive institute-transport discipline application for Admin, Driver and Pa
 - Nine deduction categories and positive conduct rewards.
 - Conduct explanations and weekly score recalculation from the full event ledger.
 - Parent preview scoped to a family with multiple linked children.
-- Driver preview restricted to the assigned North Route and weekly conduct/result tasks; fee navigation is hidden for drivers.
+- Driver preview reads its assigned route from the driver account record and limits conduct/leaderboard records to that route; fee navigation is hidden for drivers.
+- Parent preview reads the child links on the family account, including multiple children.
+- Preview publication status is tracked by scoring week so a past week's publication does not automatically publish a new week.
 - Transport fee ledger with charges and payment records.
 - Portal account preview for parents and drivers.
 - Responsive dashboard and mobile navigation.
@@ -31,4 +33,4 @@ The institute requires a four-digit phone verification code. This must be implem
 
 ## Data safety
 
-The legacy website files are replaced on the active branch, but Git commit history remains available. This website replacement does not drop or modify existing Supabase tables or student records. The new database migration will be reviewed and applied only after the existing Supabase project is healthy and its current schema has been inspected.
+The legacy website files are replaced on the active branch, but Git commit history remains available. This website replacement does not drop or modify existing Supabase tables or student records. The new database migration seeds 100-mark weekly score rows for active students, validates Monday–Sunday week boundaries, recalculates scores from the event ledger, and queues one publication notification per linked parent. The notification queue does not send SMS by itself. The migration will be reviewed and applied only after the existing Supabase project is healthy and its current schema has been inspected.

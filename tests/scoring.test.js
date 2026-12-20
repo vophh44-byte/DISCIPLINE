@@ -12,3 +12,15 @@ test("date-only week calculations do not shift with timezone parsing",()=>assert
 test("invalid dates are rejected",()=>assert.throws(()=>CDScoring.weekStart("not-a-date"),/valid date/));
 test("impossible calendar dates are rejected",()=>assert.throws(()=>CDScoring.weekStart("2026-02-31"),/valid date/));
 test("Monday remains the start when input is already Monday",()=>assert.equal(CDScoring.weekStart("2026-12-07"),"2026-12-07"));
+
+test("route publication is isolated to the requested week and route",()=>{
+  const publications={"2026-12-14":["North Route"]};
+  assert.equal(CDScoring.isRoutePublished(publications,"2026-12-14","North Route"),true);
+  assert.equal(CDScoring.isRoutePublished(publications,"2026-12-14","East Route"),false);
+  assert.equal(CDScoring.isRoutePublished(publications,"2026-12-21","North Route"),false);
+});
+test("missing or malformed route publication data is treated as unpublished",()=>{
+  assert.equal(CDScoring.isRoutePublished(null,"2026-12-14","North Route"),false);
+  assert.equal(CDScoring.isRoutePublished({"2026-12-14":"North Route"},"2026-12-14","North Route"),false);
+  assert.equal(CDScoring.isRoutePublished({"2026-12-14":["North Route"]},"","North Route"),false);
+});

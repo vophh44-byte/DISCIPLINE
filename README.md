@@ -14,6 +14,8 @@ A responsive institute-transport discipline application for Admin, Driver and Pa
 - Preview publication status is tracked by scoring week and route. Drivers publish only their assigned route; parents see linked children's results and conduct feedback only after that route is published.
 - Transport fee ledger with charges and payment records.
 - Per-student fee balances show charges, payments and outstanding amounts separately for each child; admins can edit or remove ledger entries in the local preview.
+- Fee entries are validated for a real student, supported transaction type, positive whole-rupee amount, valid calendar date and concise description.
+- A local admin activity log records fee changes and route publication, capped at the latest 100 actions.
 - Admin can add, edit and remove student records in the browser preview.
 - Admin can create parent/driver account records, validate family links and route assignment, then activate or suspend preview records.
 - Portal account preview for parents and drivers.

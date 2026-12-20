@@ -24,3 +24,13 @@ test("missing or malformed route publication data is treated as unpublished",()=
   assert.equal(CDScoring.isRoutePublished({"2026-12-14":"North Route"},"2026-12-14","North Route"),false);
   assert.equal(CDScoring.isRoutePublished({"2026-12-14":["North Route"]},"","North Route"),false);
 });
+
+test("fee entries require a known student, valid type, positive whole amount, date and note",()=>{
+  const valid={studentId:"s1",type:"charge",amount:"1500",date:"2026-12-20",note:"December transport fee"};
+  assert.deepEqual(CDScoring.validateFeeEntry(valid,["s1"]),{studentId:"s1",type:"charge",amount:1500,date:"2026-12-20",note:"December transport fee"});
+  for(const patch of [{studentId:"missing"},{type:"refund"},{amount:"0"},{amount:"2.5"},{amount:"Infinity"},{date:"2026-02-31"},{date:"20-12-2026"},{note:"no"},{note:"x".repeat(201)}]) assert.equal(CDScoring.validateFeeEntry({...valid,...patch},["s1"]),null);
+});
+test("fee entry validator rejects malformed inputs and missing student lists",()=>{
+  assert.equal(CDScoring.validateFeeEntry(null,["s1"]),null);
+  assert.equal(CDScoring.validateFeeEntry({studentId:"s1"},null),null);
+});

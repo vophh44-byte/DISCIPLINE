@@ -34,3 +34,29 @@ test("fee entry validator rejects malformed inputs and missing student lists",()
   assert.equal(CDScoring.validateFeeEntry(null,["s1"]),null);
   assert.equal(CDScoring.validateFeeEntry({studentId:"s1"},null),null);
 });
+test("student validation rejects duplicate student IDs and route seats",()=>{
+  const current=[{id:"s1",code:"CD-001",route:"North",seat:"A1"}];
+  const input={name:"New Student",code:"cd-001",className:"Grade 4",seat:"A2",parent:"Family",route:"North"};
+  assert.equal(CDScoring.validateStudentRecord(input,current),null);
+  assert.equal(CDScoring.validateStudentRecord({...input,code:"CD-002",seat:"A1"},current),null);
+  assert.deepEqual(CDScoring.validateStudentRecord({...input,code:"CD-002"},current),{name:"New Student",code:"CD-002",className:"Grade 4",seat:"A2",parent:"Family",route:"North"});
+});
+test("student validation permits editing its own ID and seat but rejects incomplete records",()=>{
+  const current=[{id:"s1",code:"CD-001",route:"North",seat:"A1"}];
+  const input={name:"Updated Student",code:"CD-001",className:"Grade 4",seat:"A1",parent:"Family",route:"North"};
+  assert.ok(CDScoring.validateStudentRecord(input,current,"s1"));
+  assert.equal(CDScoring.validateStudentRecord({...input,name:""},current,"s1"),null);
+});
+test("parent account validation requires unique active child links",()=>{
+  const students=[{id:"s1",active:true},{id:"s2",active:true},{id:"s3",active:false}];
+  const accounts=[];
+  assert.deepEqual(CDScoring.validatePortalAccount({name:"Rahman Family",role:"parent",children:["s1","s2","s1"]},students,accounts),{name:"Rahman Family",role:"parent",route:"",children:["s1","s2"]});
+  assert.equal(CDScoring.validatePortalAccount({name:"Family",role:"parent",children:["s3"]},students,accounts),null);
+  assert.equal(CDScoring.validatePortalAccount({name:"Family",role:"parent",children:[]},students,accounts),null);
+});
+test("driver account validation requires an existing active route and prevents duplicates",()=>{
+  const students=[{id:"s1",active:true,route:"North"},{id:"s2",active:false,route:"South"}];
+  assert.deepEqual(CDScoring.validatePortalAccount({name:"Driver One",role:"driver",route:"North"},students,[]),{name:"Driver One",role:"driver",route:"North",children:[]});
+  assert.equal(CDScoring.validatePortalAccount({name:"Driver One",role:"driver",route:"South"},students,[]),null);
+  assert.equal(CDScoring.validatePortalAccount({name:"Driver One",role:"driver",route:"North"},students,[{id:"a1",role:"driver",name:"driver one"}]),null);
+});

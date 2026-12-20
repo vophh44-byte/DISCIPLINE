@@ -34,5 +34,10 @@
     d.setDate(d.getDate()+6);
     return formatLocalDate(d);
   }
-  root.CDScoring={clamp,calculate,weekStart,weekEnd};
+  function isRoutePublished(publications,week,route){
+    if(!publications || typeof publications!=="object" || !week || !route) return false;
+    const routes=publications[week];
+    return Array.isArray(routes) && routes.includes(route);
+  }
+  root.CDScoring={clamp,calculate,weekStart,weekEnd,isRoutePublished};
 })(typeof globalThis!=="undefined"?globalThis:window);

@@ -137,6 +137,7 @@ create policy cd_students_driver_read on public.cd_students for select to authen
 create policy cd_parent_links_admin_all on public.cd_parent_student_links for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_parent_links_parent_read on public.cd_parent_student_links for select to authenticated using(parent_user_id=auth.uid() and cd_private.current_role()='parent');
 create policy cd_weeks_admin_all on public.cd_weeks for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
+create policy cd_weeks_driver_read on public.cd_weeks for select to authenticated using(exists(select 1 from public.cd_weekly_scores ws join public.cd_students s on s.id=ws.student_id where ws.week_id=id and cd_private.is_assigned_driver(s.route_id)));
 create policy cd_week_publications_admin_all on public.cd_week_publications for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_week_publications_driver_insert on public.cd_week_publications for insert to authenticated with check(published_by=auth.uid() and cd_private.is_assigned_driver(route_id) and exists(select 1 from public.cd_weeks w where w.id=week_id) and exists(select 1 from public.cd_students s where s.route_id=cd_week_publications.route_id and s.is_active));
 create policy cd_week_publications_driver_read on public.cd_week_publications for select to authenticated using(cd_private.is_assigned_driver(route_id));

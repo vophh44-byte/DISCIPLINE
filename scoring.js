@@ -45,7 +45,7 @@
     const amount=Number(entry.amount);
     if(!Number.isSafeInteger(amount) || amount<=0) return null;
     const date=String(entry.date||"");
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return null;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
     try{ parseLocalDate(date); }catch{return null;}
     const note=String(entry.note||"").trim();
     if(note.length<3 || note.length>200) return null;

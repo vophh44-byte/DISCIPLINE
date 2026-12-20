@@ -39,5 +39,17 @@
     const routes=publications[week];
     return Array.isArray(routes) && routes.includes(route);
   }
-  root.CDScoring={clamp,calculate,weekStart,weekEnd,isRoutePublished};
+  function validateFeeEntry(entry,studentIds){
+    if(!entry || !Array.isArray(studentIds) || !studentIds.includes(String(entry.studentId||""))) return null;
+    if(entry.type!=="charge" && entry.type!=="payment") return null;
+    const amount=Number(entry.amount);
+    if(!Number.isSafeInteger(amount) || amount<=0) return null;
+    const date=String(entry.date||"");
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return null;
+    try{ parseLocalDate(date); }catch{return null;}
+    const note=String(entry.note||"").trim();
+    if(note.length<3 || note.length>200) return null;
+    return {studentId:String(entry.studentId),type:entry.type,amount,date,note};
+  }
+  root.CDScoring={clamp,calculate,weekStart,weekEnd,isRoutePublished,validateFeeEntry};
 })(typeof globalThis!=="undefined"?globalThis:window);

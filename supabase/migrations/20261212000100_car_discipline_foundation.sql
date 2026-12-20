@@ -125,7 +125,7 @@ alter table public.cd_notifications enable row level security;
 alter table public.cd_audit_log enable row level security;
 
 revoke all on public.cd_profiles,public.cd_routes,public.cd_students,public.cd_parent_student_links,public.cd_weeks,public.cd_week_publications,public.cd_conduct_entries,public.cd_weekly_scores,public.cd_fee_ledger,public.cd_notifications,public.cd_audit_log from anon,public;
-grant select,insert,update,delete on public.cd_profiles,public.cd_routes,public.cd_students,public.cd_parent_student_links,public.cd_weeks,public.cd_conduct_entries,public.cd_weekly_scores,public.cd_fee_ledger,public.cd_notifications,public.cd_audit_log to authenticated;
+grant select,insert,update,delete on public.cd_profiles,public.cd_routes,public.cd_students,public.cd_parent_student_links,public.cd_weeks,public.cd_week_publications,public.cd_conduct_entries,public.cd_weekly_scores,public.cd_fee_ledger,public.cd_notifications,public.cd_audit_log to authenticated;
 
 create policy cd_profiles_self_read on public.cd_profiles for select to authenticated using(user_id=auth.uid() or cd_private.is_admin());
 create policy cd_profiles_admin_write on public.cd_profiles for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
@@ -138,7 +138,7 @@ create policy cd_parent_links_admin_all on public.cd_parent_student_links for al
 create policy cd_parent_links_parent_read on public.cd_parent_student_links for select to authenticated using(parent_user_id=auth.uid() and cd_private.current_role()='parent');
 create policy cd_weeks_admin_all on public.cd_weeks for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_week_publications_admin_all on public.cd_week_publications for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
-create policy cd_week_publications_driver_insert on public.cd_week_publications for insert to authenticated with check(published_by=auth.uid() and cd_private.is_assigned_driver(route_id) and exists(select 1 from public.cd_weeks w where w.id=week_id));
+create policy cd_week_publications_driver_insert on public.cd_week_publications for insert to authenticated with check(published_by=auth.uid() and cd_private.is_assigned_driver(route_id) and exists(select 1 from public.cd_weeks w where w.id=week_id) and exists(select 1 from public.cd_students s where s.route_id=cd_week_publications.route_id and s.is_active));
 create policy cd_week_publications_driver_read on public.cd_week_publications for select to authenticated using(cd_private.is_assigned_driver(route_id));
 create policy cd_week_publications_parent_read on public.cd_week_publications for select to authenticated using(exists(select 1 from public.cd_parent_student_links l join public.cd_students s on s.id=l.student_id where l.parent_user_id=auth.uid() and s.route_id=route_id));
 create policy cd_weeks_parent_read on public.cd_weeks for select to authenticated using(is_published or exists(select 1 from public.cd_parent_student_links l join public.cd_students s on s.id=l.student_id join public.cd_week_publications wp on wp.week_id=id and wp.route_id=s.route_id where l.parent_user_id=auth.uid()));
@@ -147,7 +147,7 @@ create policy cd_entries_driver_insert on public.cd_conduct_entries for insert t
 create policy cd_entries_parent_read on public.cd_conduct_entries for select to authenticated using(cd_private.is_published_week(week_id,student_id) and cd_private.is_linked_parent(student_id));
 create policy cd_entries_driver_read on public.cd_conduct_entries for select to authenticated using(exists(select 1 from public.cd_students s where s.id=student_id and cd_private.is_assigned_driver(s.route_id)));
 create policy cd_scores_admin_all on public.cd_weekly_scores for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
-create policy cd_scores_parent_read on public.cd_weekly_scores for select to authenticated using(cd_private.is_published_week(week_id) and cd_private.is_linked_parent(student_id));
+create policy cd_scores_parent_read on public.cd_weekly_scores for select to authenticated using(cd_private.is_published_week(week_id,student_id) and cd_private.is_linked_parent(student_id));
 create policy cd_scores_driver_read on public.cd_weekly_scores for select to authenticated using(exists(select 1 from public.cd_students s where s.id=student_id and cd_private.is_assigned_driver(s.route_id)));
 create policy cd_fees_admin_all on public.cd_fee_ledger for all to authenticated using(cd_private.is_admin()) with check(cd_private.is_admin());
 create policy cd_fees_parent_read on public.cd_fee_ledger for select to authenticated using(cd_private.is_linked_parent(student_id));

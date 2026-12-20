@@ -22,7 +22,7 @@ function btn(text,action,cls="primary"){return '<button class="button '+cls+'" d
 function portalAccount(){return state.accounts.find(a=>a.role===role&&a.status==="Active")||null}
 function linkedParentStudents(){const account=portalAccount();const linked=account?.children||[];return state.students.filter(s=>s.active&&(linked.length?linked.includes(s.id):s.parent===account?.name))}
 function visibleStudents(){if(role==="driver"){const assignedRoute=portalAccount()?.route;return assignedRoute?state.students.filter(s=>s.active&&s.route===assignedRoute):[]}if(role!=="parent")return state.students.filter(s=>s.active);return linkedParentStudents()}
-function routePublished(route){return !!(state.publishedRoutes?.[start]||[]).includes(route)}
+function routePublished(route){return CDScoring.isRoutePublished(state.publishedRoutes,start,route)}
 function studentPublished(s){return !!(state.publishedWeek===start||routePublished(s.route))}
 function parentPublishedStudents(){return linkedParentStudents().filter(studentPublished)}
 function isPublished(){if(state.publishedWeek===start)return true;if(role==="driver"){const route=portalAccount()?.route;return !!route&&routePublished(route)}if(role==="parent"){const rows=linkedParentStudents();return rows.length>0&&rows.every(studentPublished)}const routes=[...new Set(state.students.filter(s=>s.active).map(s=>s.route))];return routes.length>0&&routes.every(routePublished)}

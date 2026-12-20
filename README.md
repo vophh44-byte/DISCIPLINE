@@ -17,7 +17,8 @@ A responsive institute-transport discipline application for Admin, Driver and Pa
 - Fee entries are validated for a real student, supported transaction type, positive whole-rupee amount, valid calendar date and concise description.
 - A local admin activity log records fee changes, conduct additions/edits/removals and route publication, capped at the latest 100 actions.
 - Admins can correct or remove conduct records in the browser preview; driver entries are checked against the driver's assigned route and validated before saving.
-- Admin can add, edit and remove student records in the browser preview.
+- Admin can add, edit and remove student records in the browser preview; student IDs are unique and seats cannot be duplicated on the same route.
+- Parent and driver preview accounts validate names, prevent duplicate same-role accounts, require active linked children for parents and an existing active route for drivers; removing a student cleans up empty parent links.
 - Admin can create parent/driver account records, validate family links and route assignment, then activate or suspend preview records.
 - Portal account preview for parents and drivers.
 - Responsive dashboard and mobile navigation.

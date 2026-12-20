@@ -13,6 +13,8 @@ A responsive institute-transport discipline application for Admin, Driver and Pa
 - Parent preview reads the child links on the family account, including multiple children.
 - Preview publication status is tracked by scoring week so a past week's publication does not automatically publish a new week.
 - Transport fee ledger with charges and payment records.
+- Admin can add, edit and remove student records in the browser preview.
+- Admin can create parent/driver account records, validate family links and route assignment, then activate or suspend preview records.
 - Portal account preview for parents and drivers.
 - Responsive dashboard and mobile navigation.
 
@@ -27,7 +29,7 @@ npm run check
 
 ## Important deployment status
 
-This commit establishes the new Car Discipline web design in the existing repository. The existing Supabase project is currently paused/inactive, so live database access, real authentication, invitations, role enforcement and SMS delivery are not yet active. The UI currently uses fictional preview data saved in the current browser. Do not enter real student or payment data until backend activation and security testing are complete.
+This commit establishes the new Car Discipline web design in the existing repository. The existing Supabase project is currently paused/inactive, so live database access, real authentication, invitations, role enforcement and SMS delivery are not yet active. The UI currently uses fictional preview data saved in the current browser. Student edits, conduct records, fee entries and portal account status changes therefore affect only that browser's local preview. Do not enter real student or payment data until backend activation and security testing are complete.
 
 The institute requires a four-digit phone verification code. This must be implemented as a server-side, short-lived OTP with attempt and resend limits; it must not be a permanent password. SMS provider credentials and Supabase service-role keys must never be included in browser code.
 

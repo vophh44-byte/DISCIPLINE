@@ -11,7 +11,7 @@ A responsive institute-transport discipline application for Admin, Driver and Pa
 - Parent preview scoped to a family with multiple linked children.
 - Driver preview reads its assigned route from the driver account record and limits conduct/leaderboard records to that route; fee navigation is hidden for drivers.
 - Parent preview reads the child links on the family account, including multiple children.
-- Preview publication status is tracked by scoring week so a past week's publication does not automatically publish a new week.
+- Preview publication status is tracked by scoring week and route. Drivers publish only their assigned route; parents see linked children's results and conduct feedback only after that route is published.
 - Transport fee ledger with charges and payment records.
 - Admin can add, edit and remove student records in the browser preview.
 - Admin can create parent/driver account records, validate family links and route assignment, then activate or suspend preview records.

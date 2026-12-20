@@ -51,5 +51,31 @@
     if(note.length<3 || note.length>200) return null;
     return {studentId:String(entry.studentId),type:entry.type,amount,date,note};
   }
-  root.CDScoring={clamp,calculate,weekStart,weekEnd,isRoutePublished,validateFeeEntry};
+  function validateStudentRecord(input,students,excludeId){
+    if(!input || !Array.isArray(students)) return null;
+    const fields=["name","code","className","seat","parent","route"];
+    const value={};
+    for(const field of fields){
+      value[field]=String(input[field]||"").trim();
+      if(value[field].length<1 || value[field].length>(field==="name"||field==="parent"?80:field==="code"?30:field==="className"?40:field==="seat"?20:60)) return null;
+    }
+    if(students.some(s=>s.id!==excludeId&&String(s.code||"").trim().toLowerCase()===value.code.toLowerCase())) return null;
+    if(students.some(s=>s.id!==excludeId&&String(s.route||"").trim().toLowerCase()===value.route.toLowerCase()&&String(s.seat||"").trim().toLowerCase()===value.seat.toLowerCase())) return null;
+    return value;
+  }
+  function validatePortalAccount(input,students,accounts,excludeId){
+    if(!input || !Array.isArray(students) || !Array.isArray(accounts)) return null;
+    const name=String(input.name||"").trim(),role=input.role;
+    if(name.length<2 || name.length>80 || (role!=="parent"&&role!=="driver")) return null;
+    if(accounts.some(a=>a.id!==excludeId&&a.role===role&&String(a.name||"").trim().toLowerCase()===name.toLowerCase())) return null;
+    if(role==="driver"){
+      const route=String(input.route||"").trim();
+      if(!route || !students.some(s=>s.active!==false&&String(s.route||"").trim()===route)) return null;
+      return {name,role,route,children:[]};
+    }
+    const children=Array.isArray(input.children)?[...new Set(input.children.map(String))]:[];
+    if(!children.length || children.some(id=>!students.some(s=>s.id===id&&s.active!==false))) return null;
+    return {name,role,route:"",children};
+  }
+  root.CDScoring={clamp,calculate,weekStart,weekEnd,isRoutePublished,validateFeeEntry,validateStudentRecord,validatePortalAccount};
 })(typeof globalThis!=="undefined"?globalThis:window);

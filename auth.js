@@ -43,33 +43,24 @@
     const { data, error } = await supabase.from("profiles").select("full_name,role,is_active").eq("id", session.user.id).maybeSingle();
     if (error || !data || !data.is_active) {
       await supabase.auth.signOut();
-      message(error ? "Could not load your profile. Please try again." : "Your account is not active yet. Please contact the institute.");
+      message(error ? "Could not load your profile. Please try again." : "Your account is awaiting institute activation. Please contact the institute.");
       return;
     }
-    gate.hidden = true;
-    if (app) app.hidden = false;
-    const roleSwitch = document.querySelector("#roleSwitch");
-    if (roleSwitch) {
-      roleSwitch.value = data.role;
-      roleSwitch.disabled = true;
-      roleSwitch.dispatchEvent(new Event("change"));
-    }
-    const name = document.querySelector("#signedInName");
-    const role = document.querySelector("#signedInRole");
-    if (name) name.textContent = data.full_name || session.user.email;
-    if (role) role.textContent = data.role[0].toUpperCase() + data.role.slice(1);
-    const main = document.querySelector(".main");
-    if (main && !document.querySelector("#cd-preview-warning")) {
-      const warning = document.createElement("div");
-      warning.id = "cd-preview-warning";
-      warning.textContent = "Secure sign-in is connected. Dashboard records are still in local preview mode while database synchronization is being completed.";
-      main.prepend(warning);
-    }
-    const oldSignOut = document.querySelector("#signOut");
-    if (oldSignOut) {
-      const fresh = oldSignOut.cloneNode(true);
-      oldSignOut.replaceWith(fresh);
-      fresh.addEventListener("click", async () => { await supabase.auth.signOut(); location.reload(); });
+    if (app) app.hidden = true;
+    gate.hidden = false;
+    document.querySelector(".cd-auth-sub").textContent = "You are signed in as " + (data.full_name || session.user.email) + " (" + data.role + ").";
+    document.querySelector("#cd-auth-form").hidden = true;
+    document.querySelector("#cd-signup").hidden = true;
+    document.querySelector("#cd-auth-note").textContent = "Authentication is connected. The next development step is connecting the live student, conduct, fee and results data. The preview dashboard remains locked so demo records are not mistaken for real institute records.";
+    message("Account authenticated successfully. Your live portal will open after database synchronization is completed.");
+    if (!document.querySelector("#cd-auth-signout")) {
+      const out = document.createElement("button");
+      out.id = "cd-auth-signout";
+      out.type = "button";
+      out.textContent = "Sign out";
+      out.style.cssText = "margin-top:16px;background:#14243b;color:white;border:0;border-radius:10px;padding:11px 18px;font-weight:700;cursor:pointer";
+      out.addEventListener("click", async () => { await supabase.auth.signOut(); location.reload(); });
+      document.querySelector(".cd-auth-card").appendChild(out);
     }
   };
   document.querySelector("#cd-auth-form").addEventListener("submit", async event => {

@@ -38,18 +38,30 @@
   const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
-  const showApp = async session => {
-    if (!session) { gate.hidden = false; if (app) app.hidden = true; return; }
+  window.cdSupabase = supabase;\n  const showApp = async session => {
+    if (!session) {
+      gate.hidden = false;
+      document.querySelector("#cd-auth-form").hidden = false;
+      document.querySelector("#cd-signup").hidden = false;
+      document.querySelector("#cd-auth-signout")?.remove();
+      document.querySelector(".cd-auth-sub").textContent = "Sign in to the Car Discipline Championship portal.";
+      if (app) app.hidden = true;
+      document.querySelector("#cd-live-portal")?.setAttribute("hidden","");
+      return;
+    }
     const { data, error } = await supabase.from("profiles").select("full_name,role,is_active").eq("id", session.user.id).maybeSingle();
     if (error || !data || !data.is_active) {
       await supabase.auth.signOut();
       message(error ? "Could not load your profile. Please try again." : "Your account is awaiting institute activation. Please contact the institute.");
       return;
     }
-    if (app) app.hidden = true;
-    gate.hidden = false;
-    document.querySelector(".cd-auth-sub").textContent = "You are signed in as " + (data.full_name || session.user.email) + " (" + data.role + ").";
+    if (!window.CDLivePortal) { message("Live portal module could not be loaded. Refresh and try again."); return; }
     document.querySelector("#cd-auth-form").hidden = true;
+    document.querySelector("#cd-signup").hidden = true;
+    document.querySelector(".cd-auth-sub").textContent = "Signed in securely. Loading your role-based portal…";
+    await window.CDLivePortal.load(data, session.user);
+  };
+  document.querySelector("#cd-auth-form").hidden = true;
     document.querySelector("#cd-signup").hidden = true;
     document.querySelector("#cd-auth-note").textContent = "Authentication is connected. The next development step is connecting the live student, conduct, fee and results data. The preview dashboard remains locked so demo records are not mistaken for real institute records.";
     message("Account authenticated successfully. Your live portal will open after database synchronization is completed.");
